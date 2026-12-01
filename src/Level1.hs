@@ -39,7 +39,13 @@ hasAuth = Set.member
 type UserDb = Map UserId User
 
 bossBoss :: Auth -> UserDb -> UserId -> Maybe User
-bossBoss = todo "bossBoss"
+bossBoss auth db uid = do
+  guard (hasAuth uid auth)
+  user <- Map.lookup uid db
+  bossId <- userBoss user
+  boss <- Map.lookup bossId db
+  bossBossId <- userBoss boss
+  Map.lookup bossBossId db
 
 
 -- 1.2. Монада Point.
@@ -60,11 +66,18 @@ bossBoss = todo "bossBoss"
 data Point a = Point a a
   deriving (Show, Eq)
 
-todoImpl ''Functor ''Point
+instance Functor Point where
+  fmap f (Point x y) = Point (f x) (f y)
 
-todoImpl ''Applicative ''Point
+instance Applicative Point where
+  pure x = Point x x
+  Point f g <*> Point x y = Point (f x) (g y)
 
-todoImpl ''Monad ''Point
+instance Monad Point where
+  Point x y >>= f = Point x' y'
+    where
+      Point x' _ = f x
+      Point _ y' = f y
 
 
 -- 1.3. Выразите (>>=) через join и (<$>), а join — через (>>=).
@@ -74,18 +87,19 @@ todoImpl ''Monad ''Point
 -- Но двойное буррито — это буррито.
 
 bind :: Monad m => m a -> (a -> m b) -> m b
-bind = todo "bind"
+bind mx f = join (f <$> mx)
 
 -- Обратно: возьмём двойное буррито Z. Его начинка — уже обычное буррито Z.
 -- Как доготовить такую начинку до обычного буррито Z?
 
 join' :: Monad m => m (m a) -> m a
-join' = todo "join'"
-
+join' mm = mm >>= id
 
 -- 1.4. Используя монаду списка, напишите функцию, которая каждое чётное число
 -- раздваивает. Сохраните порядок элементов.
 -- dubEven [3, 0, -2, 5] == [3, 0, 0, -2, -2, 5]
 
 dubEven :: [Int] -> [Int]
-dubEven = todo "dubEven"
+dubEven xs = xs >>= \x -> case even x of
+  True -> [x, x]
+  False -> [x]
